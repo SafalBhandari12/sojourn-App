@@ -1,9 +1,9 @@
 import { StyleSheet, Text, View, TouchableOpacity, Alert } from "react-native";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuthStore } from "@/stores/authStore";
 import { COLORS } from "@/constants/Config";
 
 export default function TabOneScreen() {
-  const { user, logout } = useAuth();
+  const { user, logout } = useAuthStore();
 
   const handleLogout = () => {
     Alert.alert("Logout", "Are you sure you want to logout?", [
@@ -33,19 +33,16 @@ export default function TabOneScreen() {
           <Text style={styles.value}>{user?.phoneNumber}</Text>
         </View>
         <View style={styles.infoRow}>
-          <Text style={styles.label}>Role:</Text>
-          <Text style={styles.value}>{user?.role}</Text>
+          <Text style={styles.label}>Name:</Text>
+          <Text style={styles.value}>{user?.name || "Not set"}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.label}>Email:</Text>
+          <Text style={styles.value}>{user?.email || "Not set"}</Text>
         </View>
         <View style={styles.infoRow}>
           <Text style={styles.label}>Status:</Text>
-          <Text
-            style={[
-              styles.value,
-              { color: user?.isActive ? "#10B981" : "#EF4444" },
-            ]}
-          >
-            {user?.isActive ? "Active" : "Inactive"}
-          </Text>
+          <Text style={[styles.value, { color: "#10B981" }]}>Active</Text>
         </View>
       </View>
 

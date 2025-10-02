@@ -7,13 +7,13 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuthStore } from "@/stores/authStore";
 import { COLORS } from "@/constants/Config";
 import { useEffect, useState } from "react";
 import authService from "@/services/authService";
 
 export default function ProfileScreen() {
-  const { user, refreshUser, logout } = useAuth();
+  const { user, refreshUser, logout } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
   const [detailedProfile, setDetailedProfile] = useState<any>(null);
 
@@ -24,7 +24,8 @@ export default function ProfileScreen() {
   const loadDetailedProfile = async () => {
     try {
       setIsLoading(true);
-      const response = await authService.getDetailedProfile();
+      console.log("this is safal");
+      const response = await authService.getProfile();
       setDetailedProfile(response.data);
     } catch (error) {
       console.error("Error loading detailed profile:", error);
@@ -77,19 +78,16 @@ export default function ProfileScreen() {
           <Text style={styles.value}>{user?.phoneNumber}</Text>
         </View>
         <View style={styles.infoRow}>
-          <Text style={styles.label}>Role:</Text>
-          <Text style={styles.value}>{user?.role}</Text>
+          <Text style={styles.label}>Name:</Text>
+          <Text style={styles.value}>{user?.name || "Not set"}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.label}>Email:</Text>
+          <Text style={styles.value}>{user?.email || "Not set"}</Text>
         </View>
         <View style={styles.infoRow}>
           <Text style={styles.label}>Status:</Text>
-          <Text
-            style={[
-              styles.value,
-              { color: user?.isActive ? "#10B981" : "#EF4444" },
-            ]}
-          >
-            {user?.isActive ? "Active" : "Inactive"}
-          </Text>
+          <Text style={[styles.value, { color: "#10B981" }]}>Active</Text>
         </View>
         <View style={styles.infoRow}>
           <Text style={styles.label}>Member Since:</Text>

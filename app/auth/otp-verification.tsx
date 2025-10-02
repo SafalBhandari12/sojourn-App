@@ -7,12 +7,12 @@ import {
   StyleSheet,
   Alert,
   ActivityIndicator,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuthStore } from "../../stores/authStore";
 import { AUTH_CONFIG, COLORS } from "@/constants/Config";
 
 export default function OTPVerificationScreen() {
@@ -22,7 +22,7 @@ export default function OTPVerificationScreen() {
   const [isResending, setIsResending] = useState(false);
   const [timer, setTimer] = useState(AUTH_CONFIG.OTP_RESEND_TIMEOUT);
   const [canResend, setCanResend] = useState(false);
-  const { login, resendOTP } = useAuth();
+  const { login, resendOTP, error, clearError } = useAuthStore();
 
   const inputRefs = useRef<(TextInput | null)[]>([]);
 
@@ -60,7 +60,7 @@ export default function OTPVerificationScreen() {
     const otpString = otp.join("");
     if (otpString.length !== AUTH_CONFIG.OTP_LENGTH) {
       Alert.alert(
-        "Error",
+        "Incomplete OTP",
         `Please enter the complete ${AUTH_CONFIG.OTP_LENGTH}-digit OTP`
       );
       return;
@@ -75,18 +75,51 @@ export default function OTPVerificationScreen() {
     }
 
     setIsLoading(true);
+    clearError();
+
     try {
       const success = await login(phoneNumber, otpString);
       if (success) {
-        // Navigation will be handled by the auth state change
-        router.replace("/(tabs)");
+        Alert.alert(
+          "Welcome!",
+          "Your account has been verified successfully.",
+          [
+            {
+              text: "Continue",
+              onPress: () => router.replace("/(tabs)"),
+            },
+          ]
+        );
       } else {
-        Alert.alert("Error", "Invalid OTP. Please try again.");
-        setOTP(Array(AUTH_CONFIG.OTP_LENGTH).fill(""));
-        inputRefs.current[0]?.focus();
+        Alert.alert(
+          "Verification Failed",
+          "The OTP you entered is incorrect. Please check and try again.",
+          [
+            {
+              text: "Try Again",
+              onPress: () => {
+                setOTP(Array(AUTH_CONFIG.OTP_LENGTH).fill(""));
+                inputRefs.current[0]?.focus();
+              },
+            },
+          ]
+        );
       }
-    } catch (error) {
-      Alert.alert("Error", "Something went wrong. Please try again.");
+    } catch (error: any) {
+      Alert.alert(
+        "Verification Error",
+        error.message ||
+          "Unable to verify OTP. Please check your connection and try again.",
+        [
+          {
+            text: "Retry",
+            onPress: () => {
+              setOTP(Array(AUTH_CONFIG.OTP_LENGTH).fill(""));
+              inputRefs.current[0]?.focus();
+            },
+          },
+        ]
+      );
     } finally {
       setIsLoading(false);
     }
@@ -105,16 +138,32 @@ export default function OTPVerificationScreen() {
     try {
       const success = await resendOTP(phoneNumber);
       if (success) {
-        Alert.alert("Success", "OTP has been resent to your phone number");
-        setTimer(AUTH_CONFIG.OTP_RESEND_TIMEOUT);
-        setCanResend(false);
-        setOTP(Array(AUTH_CONFIG.OTP_LENGTH).fill(""));
-        inputRefs.current[0]?.focus();
+        Alert.alert(
+          "OTP Sent",
+          "A new verification code has been sent to your phone number.",
+          [
+            {
+              text: "OK",
+              onPress: () => {
+                setTimer(AUTH_CONFIG.OTP_RESEND_TIMEOUT);
+                setCanResend(false);
+                setOTP(Array(AUTH_CONFIG.OTP_LENGTH).fill(""));
+                inputRefs.current[0]?.focus();
+              },
+            },
+          ]
+        );
       } else {
-        Alert.alert("Error", "Failed to resend OTP. Please try again.");
+        Alert.alert(
+          "Resend Failed",
+          "Unable to resend OTP. Please check your connection and try again."
+        );
       }
-    } catch (error) {
-      Alert.alert("Error", "Something went wrong. Please try again.");
+    } catch (error: any) {
+      Alert.alert(
+        "Resend Error",
+        error.message || "Failed to resend OTP. Please try again later."
+      );
     } finally {
       setIsResending(false);
     }

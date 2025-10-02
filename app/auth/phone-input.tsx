@@ -7,18 +7,18 @@ import {
   StyleSheet,
   Alert,
   ActivityIndicator,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuthStore } from "../../stores/authStore";
 import { COLORS } from "@/constants/Config";
 
 export default function PhoneInputScreen() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { sendOTP } = useAuth();
+  const { sendOTP } = useAuthStore();
 
   const handleSendOTP = async () => {
     if (!phoneNumber.trim()) {
@@ -26,27 +26,77 @@ export default function PhoneInputScreen() {
       return;
     }
 
-    // Basic phone number validation (adjust regex based on your requirements)
-    const phoneRegex = /^[+]?[\d\s\-\(\)]{10,}$/;
-    if (!phoneRegex.test(phoneNumber.trim())) {
-      Alert.alert("Error", "Please enter a valid phone number");
+    // Clean and format phone number
+    let cleanedPhoneNumber = phoneNumber.trim().replace(/\D/g, ""); // Remove all non-digits
+
+    // For Indian numbers, if 10 digits, it's valid. If 12 digits starting with 91, remove the 91
+    if (
+      cleanedPhoneNumber.startsWith("91") &&
+      cleanedPhoneNumber.length === 12
+    ) {
+      cleanedPhoneNumber = cleanedPhoneNumber.substring(2); // Remove the '91' prefix
+    }
+
+    // Validate it's a 10-digit number
+    if (cleanedPhoneNumber.length !== 10) {
+      Alert.alert("Error", "Please enter a valid 10-digit phone number");
       return;
     }
 
+    // Send the 10-digit number without country code (as expected by backend)
+    const formattedPhoneNumber = cleanedPhoneNumber;
+
     setIsLoading(true);
     try {
-      const success = await sendOTP(phoneNumber.trim());
+      const success = await sendOTP(formattedPhoneNumber);
+
       if (success) {
-        router.push(
-          `/auth/otp-verification?phoneNumber=${encodeURIComponent(
-            phoneNumber.trim()
-          )}`
+        Alert.alert(
+          "OTP Sent",
+          "Verification code has been sent to your phone number.",
+          [
+            {
+              text: "Continue",
+              onPress: () => {
+                router.push(
+                  `/auth/otp-verification?phoneNumber=${encodeURIComponent(
+                    formattedPhoneNumber
+                  )}`
+                );
+              },
+            },
+          ]
         );
       } else {
-        Alert.alert("Error", "Failed to send OTP. Please try again.");
+        Alert.alert(
+          "Send Failed",
+          "Unable to send OTP. Please check your phone number and try again."
+        );
       }
-    } catch (error) {
-      Alert.alert("Error", "Something went wrong. Please try again.");
+    } catch (error: any) {
+      let errorMessage = "Unable to send verification code. Please try again.";
+
+      if (error instanceof Error) {
+        if (
+          error.message.includes("Network Error") ||
+          error.message.includes("network")
+        ) {
+          errorMessage =
+            "Network error. Please check your internet connection and try again.";
+        } else if (error.message.includes("timeout")) {
+          errorMessage =
+            "Request timed out. Please check your connection and try again.";
+        } else if (
+          error.message.includes("Invalid") ||
+          error.message.includes("phone")
+        ) {
+          errorMessage = "Invalid phone number. Please check and try again.";
+        } else {
+          errorMessage = error.message || errorMessage;
+        }
+      }
+
+      Alert.alert("Send Error", errorMessage);
     } finally {
       setIsLoading(false);
     }

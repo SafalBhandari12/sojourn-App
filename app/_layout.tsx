@@ -9,9 +9,10 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import "react-native-reanimated";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { useColorScheme } from "@/components/useColorScheme";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { useAuthStore } from "@/stores/authStore";
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -27,30 +28,28 @@ export const unstable_settings = {
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({
+  const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
-    ...FontAwesome.font,
   });
 
-  // Expo Router uses Error Boundaries to catch errors in the navigation tree.
-  useEffect(() => {
-    if (error) throw error;
-  }, [error]);
+  const checkAuthStatus = useAuthStore((state) => state.checkAuthStatus);
 
   useEffect(() => {
     if (loaded) {
       SplashScreen.hideAsync();
+      // Initialize auth state when app loads
+      checkAuthStatus();
     }
-  }, [loaded]);
+  }, [loaded, checkAuthStatus]);
 
   if (!loaded) {
     return null;
   }
 
   return (
-    <AuthProvider>
+    <SafeAreaProvider>
       <RootLayoutNav />
-    </AuthProvider>
+    </SafeAreaProvider>
   );
 }
 

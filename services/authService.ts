@@ -1,95 +1,211 @@
-import api from "./api";
+import { api } from "./api";
 import * as SecureStore from "expo-secure-store";
 
 export interface User {
   id: string;
   phoneNumber: string;
-  role: "USER" | "VENDOR" | "ADMIN";
+  role: string;
   isActive: boolean;
+  name?: string;
+  email?: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface AuthResponse {
+export interface SendOTPResponse {
+  success: boolean;
   message: string;
-  data: {
-    user?: User;
-    accessToken?: string;
-    refreshToken?: string;
-    isNewUser?: boolean;
-  };
+  verificationId: string;
 }
 
-export const authService = {
-  // Send OTP to phone number
-  async sendOTP(phoneNumber: string): Promise<AuthResponse> {
-    const response = await api.post("/auth/send-otp", { phoneNumber });
-    return response.data;
-  },
+export interface AuthResponse {
+  success: boolean;
+  message: string;
+  user: User;
+  accessToken: string;
+  refreshToken: string;
+}
 
-  // Verify OTP and login/register
-  async verifyOTP(phoneNumber: string, otp: string): Promise<AuthResponse> {
-    const response = await api.post("/auth/verify-otp", { phoneNumber, otp });
+export interface VerifyOTPRequest {
+  phoneNumber: string;
+  verificationId: string;
+  code: string;
+}
 
-    if (response.data.data.accessToken && response.data.data.refreshToken) {
-      await SecureStore.setItemAsync(
-        "accessToken",
-        response.data.data.accessToken
-      );
-      await SecureStore.setItemAsync(
-        "refreshToken",
-        response.data.data.refreshToken
-      );
+class AuthService {
+  async sendOTP(phoneNumber: string): Promise<SendOTPResponse> {
+    try {
+      const response = await api.post("/auth/send-otp", {
+        phoneNumber: phoneNumber,
+      });
+
+      return {
+        success: true,
+        message: response.data.message || "OTP sent successfully",
+        verificationId: response.data.data.verificationId,
+      };
+    } catch (error: any) {
+      const errorMessage =
+        error.response?.data?.message || "Failed to send OTP";
+      throw new Error(errorMessage);
     }
+  }
 
-    return response.data;
-  },
+  async verifyOTP(
+    phoneNumber: string,
+    verificationId: string,
+    code: string
+  ): Promise<AuthResponse> {
+    try {
+      const requestData: VerifyOTPRequest = {
+        phoneNumber,
+        verificationId,
+        code,
+      };
 
-  // Resend OTP
-  async resendOTP(phoneNumber: string): Promise<AuthResponse> {
-    const response = await api.post("/auth/resend-otp", { phoneNumber });
-    return response.data;
-  },
+      const response = await api.post("/auth/verify-otp", requestData);
 
-  // Get user profile
-  async getProfile(): Promise<{ data: User }> {
-    const response = await api.get("/auth/profile");
-    return response.data;
-  },
+      const { user, accessToken, refreshToken } = response.data.data;
 
-  // Get detailed profile
-  async getDetailedProfile(): Promise<any> {
-    const response = await api.get("/auth/me");
-    return response.data;
-  },
+      // Store tokens
+      await SecureStore.setItemAsync("accessToken", accessToken);
+      await SecureStore.setItemAsync("refreshToken", refreshToken);
 
-  // Logout
+      return {
+        success: true,
+        message: response.data.message || "Login successful",
+        user,
+        accessToken,
+        refreshToken,
+      };
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || "Invalid OTP";
+      throw new Error(errorMessage);
+    }
+  }
+
+  async refreshTokens(): Promise<string | null> {
+    try {
+      const refreshToken = await SecureStore.getItemAsync("refreshToken");
+      if (!refreshToken) {
+        throw new Error("No refresh token available");
+      }
+
+      const response = await api.post("/auth/refresh", {
+        refreshToken,
+      });
+
+      const { accessToken, refreshToken: newRefreshToken } = response.data;
+
+      await SecureStore.setItemAsync("accessToken", accessToken);
+      await SecureStore.setItemAsync("refreshToken", newRefreshToken);
+
+      return accessToken;
+    } catch (error: any) {
+      await this.logout();
+      return null;
+    }
+  }
+
+  async getCurrentUser(): Promise<User | null> {
+    try {
+      const accessToken = await SecureStore.getItemAsync("accessToken");
+      if (!accessToken) {
+        return null;
+      }
+
+      const response = await api.get("/auth/profile", {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+      return response.data.data;
+    } catch (error: any) {
+      return null;
+    }
+  }
+
   async logout(): Promise<void> {
     try {
-      await api.post("/auth/logout");
-    } catch (error) {
-      // Continue with local logout even if API call fails
+      const accessToken = await SecureStore.getItemAsync("accessToken");
+      if (accessToken) {
+        // Call logout endpoint with token
+        await api.post(
+          "/auth/logout",
+          {},
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          }
+        );
+      }
+    } catch (error: any) {
+      // Silently handle logout errors
     } finally {
+      // Always clear local tokens
       await SecureStore.deleteItemAsync("accessToken");
       await SecureStore.deleteItemAsync("refreshToken");
     }
-  },
+  }
 
-  // Check if user is authenticated
+  async isTokenValid(): Promise<boolean> {
+    try {
+      const accessToken = await SecureStore.getItemAsync("accessToken");
+      if (!accessToken) return false;
+
+      // Try to get current user to validate token
+      const user = await this.getCurrentUser();
+      return user !== null;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async resendOTP(phoneNumber: string): Promise<SendOTPResponse> {
+    // Resend OTP is same as send OTP
+    return this.sendOTP(phoneNumber);
+  }
+
   async isAuthenticated(): Promise<boolean> {
-    const token = await SecureStore.getItemAsync("accessToken");
-    return !!token;
-  },
+    return this.isTokenValid();
+  }
 
-  // Get stored tokens
-  async getStoredTokens(): Promise<{
-    accessToken: string | null;
-    refreshToken: string | null;
-  }> {
-    const accessToken = await SecureStore.getItemAsync("accessToken");
-    const refreshToken = await SecureStore.getItemAsync("refreshToken");
-    return { accessToken, refreshToken };
-  },
-};
+  async getProfile(): Promise<{ data: User }> {
+    try {
+      const accessToken = await SecureStore.getItemAsync("accessToken");
+      if (!accessToken) {
+        throw new Error("No access token available");
+      }
 
+      const response = await api.get("/auth/profile", {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+      if (!response.data.data) {
+        throw new Error("User data not found");
+      }
+
+      return { data: response.data.data };
+    } catch (error: any) {
+      throw new Error("Failed to get user profile");
+    }
+  }
+}
+
+// Create and export a singleton instance
+const authService = new AuthService();
 export default authService;
+
+// Named exports for convenience
+export const sendOTP = authService.sendOTP.bind(authService);
+export const verifyOTP = authService.verifyOTP.bind(authService);
+export const refreshTokens = authService.refreshTokens.bind(authService);
+export const getCurrentUser = authService.getCurrentUser.bind(authService);
+export const logout = authService.logout.bind(authService);
+export const isTokenValid = authService.isTokenValid.bind(authService);
+export const resendOTP = authService.resendOTP.bind(authService);
+export const isAuthenticated = authService.isAuthenticated.bind(authService);
+export const getProfile = authService.getProfile.bind(authService);

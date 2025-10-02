@@ -6,8 +6,8 @@ export const API_CONFIG = {
   // For development, use your local IP address or ngrok URL
   // For production, use your deployed backend URL
   BASE_URL: __DEV__
-    ? "https://sojournbackend.onrender.com/api/" // Development
-    : "https://sojournbackend.onrender.com/api/", // Production
+    ? "https://sojournbackend.onrender.com/api" // Development (removed trailing slash)
+    : "https://sojournbackend.onrender.com/api", // Production (removed trailing slash)
 
   TIMEOUT: 10000, // 10 seconds
 };
@@ -27,36 +27,36 @@ export const AUTH_CONFIG = {
 
 // Color Configuration
 export const COLORS = {
-  primary: '#014c40',
-  primaryLight: '#1a6b5d',
-  primaryDark: '#003329',
-  primarySoft: '#e6f2f0',
-  
-  secondary: '#10b981',
-  secondaryLight: '#34d399',
-  secondaryDark: '#059669',
-  
-  accent: '#0ea5e9',
-  accentLight: '#38bdf8',
-  accentDark: '#0284c7',
-  
-  success: '#10b981',
-  warning: '#f59e0b',
-  error: '#ef4444',
-  
+  primary: "#014c40",
+  primaryLight: "#1a6b5d",
+  primaryDark: "#003329",
+  primarySoft: "#e6f2f0",
+
+  secondary: "#10b981",
+  secondaryLight: "#34d399",
+  secondaryDark: "#059669",
+
+  accent: "#0ea5e9",
+  accentLight: "#38bdf8",
+  accentDark: "#0284c7",
+
+  success: "#10b981",
+  warning: "#f59e0b",
+  error: "#ef4444",
+
   gray: {
-    50: '#f9fafb',
-    100: '#f3f4f6',
-    200: '#e5e7eb',
-    300: '#d1d5db',
-    400: '#9ca3af',
-    500: '#6b7280',
-    600: '#4b5563',
-    700: '#374151',
-    800: '#1f2937',
-    900: '#111827',
+    50: "#f9fafb",
+    100: "#f3f4f6",
+    200: "#e5e7eb",
+    300: "#d1d5db",
+    400: "#9ca3af",
+    500: "#6b7280",
+    600: "#4b5563",
+    700: "#374151",
+    800: "#1f2937",
+    900: "#111827",
   },
-  
-  white: '#ffffff',
-  black: '#000000',
+
+  white: "#ffffff",
+  black: "#000000",
 };

@@ -7,6 +7,7 @@ export const api = axios.create({
   timeout: API_CONFIG.TIMEOUT,
   headers: {
     "Content-Type": "application/json",
+    Accept: "application/json",
   },
 });
 
@@ -57,10 +58,9 @@ api.interceptors.response.use(
           return api(originalRequest);
         }
       } catch (refreshError) {
-        // Refresh failed, redirect to login
+        // Refresh failed, clear tokens
         await SecureStore.deleteItemAsync("accessToken");
         await SecureStore.deleteItemAsync("refreshToken");
-        // You might want to emit an event here to trigger navigation to login
       }
     }
 
