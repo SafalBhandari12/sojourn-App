@@ -1,14 +1,59 @@
-import { StyleSheet } from 'react-native';
-
-import EditScreenInfo from '@/components/EditScreenInfo';
-import { Text, View } from '@/components/Themed';
+import { StyleSheet, Text, View, TouchableOpacity, Alert } from "react-native";
+import { useAuth } from "@/contexts/AuthContext";
+import { COLORS } from "@/constants/Config";
 
 export default function TabOneScreen() {
+  const { user, logout } = useAuth();
+
+  const handleLogout = () => {
+    Alert.alert("Logout", "Are you sure you want to logout?", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Logout",
+        style: "destructive",
+        onPress: logout,
+      },
+    ]);
+  };
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Tab One</Text>
-      <View style={styles.separator} lightColor="#eee" darkColor="rgba(255,255,255,0.1)" />
-      <EditScreenInfo path="app/(tabs)/index.tsx" />
+      <View style={styles.header}>
+        <Text style={styles.title}>Welcome to Sojourn!</Text>
+        <Text style={styles.subtitle}>Your travel companion</Text>
+      </View>
+
+      <View style={styles.userInfo}>
+        <Text style={styles.userInfoTitle}>User Information</Text>
+        <View style={styles.infoRow}>
+          <Text style={styles.label}>Phone:</Text>
+          <Text style={styles.value}>{user?.phoneNumber}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.label}>Role:</Text>
+          <Text style={styles.value}>{user?.role}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.label}>Status:</Text>
+          <Text
+            style={[
+              styles.value,
+              { color: user?.isActive ? "#10B981" : "#EF4444" },
+            ]}
+          >
+            {user?.isActive ? "Active" : "Inactive"}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.actions}>
+        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+          <Text style={styles.logoutButtonText}>Logout</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -16,16 +61,75 @@ export default function TabOneScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: COLORS.gray[50],
+    padding: 20,
+  },
+  header: {
+    alignItems: "center",
+    marginTop: 40,
+    marginBottom: 40,
   },
   title: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: 28,
+    fontWeight: "bold",
+    color: COLORS.gray[800],
+    marginBottom: 8,
   },
-  separator: {
-    marginVertical: 30,
-    height: 1,
-    width: '80%',
+  subtitle: {
+    fontSize: 16,
+    color: COLORS.gray[500],
+  },
+  userInfo: {
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 40,
+    shadowColor: COLORS.black,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  userInfoTitle: {
+    fontSize: 20,
+    fontWeight: "600",
+    color: COLORS.gray[800],
+    marginBottom: 16,
+  },
+  infoRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.gray[100],
+  },
+  label: {
+    fontSize: 16,
+    color: COLORS.gray[500],
+    fontWeight: "500",
+  },
+  value: {
+    fontSize: 16,
+    color: COLORS.gray[800],
+    fontWeight: "600",
+  },
+  actions: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  logoutButton: {
+    backgroundColor: COLORS.error,
+    borderRadius: 12,
+    padding: 16,
+    alignItems: "center",
+  },
+  logoutButtonText: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: "600",
   },
 });
